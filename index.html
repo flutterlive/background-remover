@@ -230,15 +230,24 @@ async function removeBg(blob){
   blob=await shrink(blob);
   const {removeBackground}=await getEngine();
   const chain=[...new Set([qualityModel,'isnet_fp16','isnet_quint8'])];
+  // Model files come through our own domain first (some networks/blockers
+  // block the model CDN and every fetch fails); direct CDN is the backup.
+  const dataPaths=[location.origin+'/model-data/','https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/'];
   let lastErr=null;
-  for(const model of chain){
-    for(const device of (('gpu' in navigator)?['gpu','cpu']:['cpu'])){
+  for(const publicPath of dataPaths){
+   let fetchFailed=false;
+   for(const model of chain){
+    if(fetchFailed)break;
+    for(const device of ['cpu','gpu']){
+      if(device==='gpu'&&!('gpu' in navigator))continue;
       try{
-        return await removeBackground(blob,{model,device,output:{format:'image/png',type:'foreground'},
+        return await removeBackground(blob,{model,device,publicPath,output:{format:'image/png',type:'foreground'},
           progress:(key,cur,total)=>{if(total){setBar(cur/total);setStatus('Downloading AI model… '+Math.round(100*cur/total)+'% (once, then cached)');}}});
-      }catch(e){lastErr=e;console.warn('bg remove failed',model,device,e);}
+      }catch(e){lastErr=e;console.warn('bg remove failed',publicPath,model,device,e);
+        if(/fetch|network|load/i.test(String(e&&e.message||e))){fetchFailed=true;break;}}
     }
-    if(model!==chain[chain.length-1])setStatus('That model could not run here — trying a lighter model…');
+    setStatus('That model could not run here — trying another way…');
+   }
   }
   throw lastErr||new Error('Background removal failed');
 }
