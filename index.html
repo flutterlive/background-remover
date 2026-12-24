@@ -71,13 +71,13 @@ h2{font-size:clamp(26px,4vw,36px);margin:0 0 8px;background:linear-gradient(90de
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .slowhint{color:#c3cbff;font-size:14px;margin:0 0 14px}
 #status{font-weight:700;margin:14px 0 0;min-height:26px;text-align:center}#err{color:#fda4af;font-size:13px;text-align:center;word-break:break-word}
-.progcard{margin:18px auto 4px;max-width:640px;padding:20px 22px 16px;border-radius:20px;background:rgba(255,255,255,.09);border:1px solid rgba(192,132,252,.55);box-shadow:0 22px 55px rgba(124,58,237,.45);text-align:left;animation:fadeUp .45s ease both}
+.progcard{margin:12px auto 2px;max-width:420px;padding:10px 14px 9px;border-radius:14px;background:rgba(255,255,255,.09);border:1px solid rgba(192,132,252,.45);box-shadow:0 8px 24px rgba(124,58,237,.30);text-align:left;animation:fadeUp .45s ease both}
 .proghead{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.progstage{font-weight:800;font-size:18px}
-.progpct{font-weight:900;font-size:44px;line-height:1;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
-.progtrack{height:22px;margin-top:14px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+.progstage{font-weight:700;font-size:14px}
+.progpct{font-weight:900;font-size:18px;line-height:1;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.progtrack{height:8px;margin-top:8px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
 .progtrack i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#6366f1,#a855f7,#ec4899,#f59e0b);background-size:200% 100%;animation:slide 1.6s linear infinite;transition:width .18s linear;position:relative}
-.proghint{color:#c3cbff;font-size:14px;margin:10px 0 0;text-align:center}
+.proghint{color:#c3cbff;font-size:12px;margin:6px 0 0;text-align:center}
 @keyframes slide{from{background-position:0 0}to{background-position:200% 0}}
 .grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr 1fr}}
 figure{margin:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px}
@@ -151,8 +151,8 @@ footer{color:#b9c2f5;font-size:14px;margin-top:26px;text-align:center}
 <input type="file" id="file" accept="image/*" multiple class="hidden">
 </div>
 <p id="status" aria-live="polite"></p><p id="err"></p>
-<div class="progcard hidden" id="progCard" role="progressbar" aria-label="Background removal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-<div class="proghead"><span class="progstage" id="progStage">Removing background…</span><span class="progpct" id="progPct">0%</span></div>
+<div class="progcard hidden" id="progCard" role="progressbar" aria-label="Background removal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
+<div class="proghead"><span class="progstage" id="progStage">Removing background…</span><span class="progpct" id="progPct">5%</span></div>
 <div class="progtrack"><i id="progFill"></i></div>
 <p class="proghint">Please wait — your photo is being processed on this device.</p></div>
 <div class="grid hidden" id="result">
@@ -302,10 +302,11 @@ if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:2000});else
 ['pointerenter','touchstart','focus'].forEach(ev=>drop.addEventListener(ev,()=>startPreload(qualityModel,false),{once:true,passive:true}));
 function setStatus(t){$('status').textContent=t}
 function setErr(t){$('err').textContent=t||''}
-// Prominent percentage progress: real download % maps to 0-70%, then
+// Small percentage progress: starts at 5% immediately, real download %
+// maps to 5-70% and keeps creeping forward so it never sits still, then
 // inference (library gives no %) counts smoothly toward 95% and only
 // reaches 100% when the result is actually ready — never before.
-let prog={value:0,downloadPct:0,phase:'idle',timer:null,offset:0,scale:1};
+let prog={value:5,downloadPct:0,phase:'idle',timer:null,offset:0,scale:1};
 function progRender(){
   const shown=Math.max(0,Math.min(100,prog.offset+prog.value*prog.scale));
   const n=Math.floor(shown);
@@ -314,7 +315,7 @@ function progRender(){
 }
 function progStage(t){$('progStage').textContent=t;}
 function progStart(offset,scale){
-  prog={value:0,downloadPct:0,phase:preloadState.ready?'inference':'download',timer:prog.timer,offset:offset||0,scale:scale||1};
+  prog={value:5,downloadPct:0,phase:preloadState.ready?'inference':'download',timer:prog.timer,offset:offset||0,scale:scale||1};
   $('progCard').classList.remove('hidden');
   progStage(prog.phase==='inference'?'Removing background…':'Downloading AI model…');
   progRender();
@@ -322,13 +323,19 @@ function progStart(offset,scale){
 }
 function progTick(){
   if(prog.phase==='download'){
-    const target=Math.min(70,prog.downloadPct*70);
-    // Count visibly even between download callbacks, but never run
-    // ahead of the real downloaded amount by more than a little.
-    prog.value=Math.min(Math.max(prog.value,target),prog.value+Math.max(0.4,(target-prog.value)*0.35));
+    const target=Math.min(70,5+prog.downloadPct*65);
+    if(prog.value<target){
+      // Catch up visibly to the real downloaded amount.
+      prog.value=Math.min(target,prog.value+Math.max(0.4,(target-prog.value)*0.35));
+    }else{
+      // Keep counting slowly while waiting for the next download
+      // callback, easing off as it nears the download-phase cap.
+      const cap=Math.min(69,target+8);
+      prog.value=Math.min(cap,prog.value+Math.max(0.02,(cap-prog.value)*0.01));
+    }
     if(prog.downloadPct>=0.98){prog.phase='inference';prog.value=Math.max(prog.value,70);progStage('Removing background…');}
   }else if(prog.phase==='inference'){
-    prog.value=Math.min(95,prog.value+Math.max(0.12,(95-prog.value)*0.008));
+    prog.value=Math.min(95,prog.value+Math.max(0.35,(95-prog.value)*0.02));
     if(prog.value>=85&&$('progStage').textContent!=='Almost done…')progStage('Almost done…');
   }
   progRender();
