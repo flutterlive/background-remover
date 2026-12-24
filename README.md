@@ -6,7 +6,7 @@ A free background remover website. Upload a photo and download a full-size
 transparent PNG. No sign-up, no watermark. The AI runs inside the user's
 browser, so images are never uploaded to a server.
 
-Planned live URL: https://freebgremover.vercel.app/
+Planned live URL: https://background-remover-free.vercel.app/
 
 ## Features
 
