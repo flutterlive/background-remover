@@ -64,6 +64,12 @@ h2{font-size:clamp(26px,4vw,36px);margin:0 0 8px;background:linear-gradient(90de
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;justify-content:center}
 .preset{padding:9px 15px;border-radius:999px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#eef1ff;font-weight:700;cursor:pointer;font-size:15px;transition:.3s}
 .preset:hover{transform:translateY(-2px);border-color:#c084fc}.preset.on{background:linear-gradient(90deg,#6366f1,#ec4899);border-color:transparent;color:#fff;box-shadow:0 10px 26px rgba(236,72,153,.4)}
+.modelpill{display:none;align-items:center;gap:9px;margin:2px auto 14px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);font-weight:700;font-size:14px;width:fit-content;max-width:100%}
+.modelpill.show{display:flex}.modelpill .dot{width:10px;height:10px;border-radius:50%;background:#fbbf24;flex:0 0 10px;animation:pulse 1.2s ease-in-out infinite}
+.modelpill.ready .dot{background:#34d399;animation:none}.modelpill .mini{width:90px;height:7px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.modelpill .mini i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);transition:width .3s}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.slowhint{color:#c3cbff;font-size:14px;margin:0 0 14px}
 #status{font-weight:700;margin:14px 0 0;min-height:26px;text-align:center}#err{color:#fda4af;font-size:13px;text-align:center;word-break:break-word}
 .bar{height:12px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;display:none;margin-top:10px}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);background-size:200% 100%;animation:slide 1.6s linear infinite;transition:width .3s}
@@ -124,6 +130,8 @@ footer{color:#b9c2f5;font-size:14px;margin-top:26px;text-align:center}
 <button class="preset" data-q="isnet">Best quality · largest download</button>
 <button class="preset" data-q="isnet_quint8">Fast (slow internet)</button>
 </div>
+<div class="modelpill" id="modelPill" role="status" aria-live="polite"><span class="dot"></span><span id="modelPillText">Preparing AI model…</span><span class="mini"><i id="modelPillBar"></i></span></div>
+<p class="slowhint">The AI model prepares itself in the background while you read this page, so your first photo starts fast. Slow internet? Choose <b>Fast</b> above — smaller download, still clean edges.</p>
 <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image">
 <b>Drop your image here</b>
 <p>or tap to choose — JPG, PNG, WebP. You can also paste (Ctrl+V). Multiple images work too.</p>
@@ -182,7 +190,7 @@ footer{color:#b9c2f5;font-size:14px;margin-top:26px;text-align:center}
 <section class="card reveal" id="faq"><h2>FAQ</h2>
 <details><summary>Is it really free?</summary><p>Yes. No sign-up, no watermark, full-size PNG download.</p></details>
 <details><summary>Are my photos uploaded?</summary><p>No. The AI runs inside your browser, so your images stay on your device.</p></details>
-<details><summary>Why does the first image take longer?</summary><p>The AI model downloads once and is cached by your browser. After that it starts fast.</p></details>
+<details><summary>Why does the first image take longer?</summary><p>The AI model starts preparing itself in the background as soon as the page opens and is cached by your browser after the first download. Wait for the “AI model ready” pill and your first photo starts fast. On slow internet, choose the Fast quality option.</p></details>
 <details><summary>Which quality should I choose?</summary><p>Balanced is premium quality with a faster start. Best quality is the largest download. Fast is for slow internet.</p></details>
 <details><summary>Can I remove backgrounds from many images?</summary><p>Yes, select multiple images and download each result from the batch queue.</p></details>
 </section>
@@ -205,7 +213,7 @@ document.querySelectorAll('#links a').forEach(a=>a.onclick=()=>$('links').classL
 $('baRange').oninput=e=>{$('baAfter').style.clipPath=`inset(0 0 0 ${e.target.value}%)`};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
-document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-q]').forEach(x=>x.classList.remove('on'));b.classList.add('on');qualityModel=b.dataset.q});
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-q]').forEach(x=>x.classList.remove('on'));b.classList.add('on');qualityModel=b.dataset.q;startPreload(qualityModel,true);});
 document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('on'));b.classList.add('on');preset=b.dataset.preset;bgChoice=PRESET_BG[preset];document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s.dataset.bg===bgChoice));if(cutout)renderPreview();});
 const drop=$('drop'),file=$('file');
 drop.onclick=()=>file.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')file.click()};
@@ -219,9 +227,65 @@ const ENGINE_SOURCES=['./assets/background-removal.mjs','https://esm.sh/@imgly/b
 async function importEngine(){let lastErr=null;for(const src of ENGINE_SOURCES){try{const url=typeof src==='function'?await src():src;const m=await import(/* @vite-ignore */url);if(m&&m.removeBackground)return m;throw new Error('removeBackground missing in '+url)}catch(e){lastErr=e;console.warn('Engine load failed from',src,e)}}throw lastErr||new Error('Could not load background removal engine')}
 function loadEngine(){if(!enginePromise)enginePromise=importEngine().then(m=>engine=m).catch(e=>{enginePromise=null;throw e});return enginePromise}
 async function getEngine(){if(!engine){setStatus('Loading AI model (first time downloads once, then cached)…');await loadEngine();}return engine}
-const warm=()=>{if(!(navigator.connection&&navigator.connection.saveData))loadEngine().catch(()=>{})};
-if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:4000});else setTimeout(warm,2500);
-['pointerenter','touchstart','focus'].forEach(ev=>drop.addEventListener(ev,warm,{once:true,passive:true}));
+// Model files come through our own domain first (some networks/blockers
+// block the model CDN and every fetch fails); direct CDN is the backup.
+const DATA_PATHS=[location.origin+'/model-data/','https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/'];
+const MODEL_BYTES={isnet_fp16:88152708,isnet:176149806,isnet_quint8:44348940};
+const WASM_BYTES=11819815+25539;
+function modelConfig(model,device,publicPath){return{model,device,publicPath,output:{format:'image/png',type:'foreground'},progress:onModelProgress}}
+// Background preload: the ~100 MB model cannot be embedded in the page, so
+// it downloads itself while the user reads — by upload time it is ready.
+// The library memoizes its session by config, so preload and the first
+// removal with the identical config share one download: uploading early
+// simply continues the same progress, never restarts it.
+let preloadState={model:null,promise:null,ready:false,pct:0,bytes:{}};
+let uploadBusy=false;
+function pill(text,pct,ready){const p=$('modelPill');p.classList.add('show');p.classList.toggle('ready',!!ready);
+  $('modelPillText').textContent=text;$('modelPillBar').style.width=Math.round((pct||0)*100)+'%';}
+function onModelProgress(key,cur,total){
+  if(!String(key).startsWith('fetch:')||!total)return;
+  preloadState.bytes[key]=cur;
+  const model=preloadState.model||qualityModel;
+  const expected=(MODEL_BYTES[model]||MODEL_BYTES.isnet_fp16)+WASM_BYTES;
+  const got=Object.values(preloadState.bytes).reduce((a,b)=>a+b,0);
+  const pct=Math.min(1,got/expected);preloadState.pct=pct;
+  if(!preloadState.ready)pill('Preparing AI model… '+Math.round(pct*100)+'%',pct,false);
+  if(uploadBusy){setBar(pct);setStatus('Downloading AI model… '+Math.round(pct*100)+'% (once, then cached)');}
+}
+async function runPreload(model){
+  const eng=await loadEngine();
+  let lastErr=null;
+  for(const publicPath of DATA_PATHS){
+    try{
+      if(eng.preload)await eng.preload(modelConfig(model,'cpu',publicPath));
+      else{ // very old engine without preload: warm the HTTP cache instead
+        const res=await fetch(publicPath+'resources.json');const data=await res.json();
+        const names=[...(data['/models/'+model]?.chunks||[]),...(data['/onnxruntime-web/ort-wasm-simd-threaded.wasm']?.chunks||[]),...(data['/onnxruntime-web/ort-wasm-simd-threaded.mjs']?.chunks||[])].map(c=>c.name);
+        let done=0;await Promise.all(names.map(async n=>{await (await fetch(publicPath+n)).blob();done++;onModelProgress('fetch:/models/'+model,done*(MODEL_BYTES[model]/Math.max(1,names.length)),MODEL_BYTES[model]);}));
+      }
+      preloadState.ready=true;preloadState.pct=1;pill('AI model ready — upload a photo',1,true);return;
+    }catch(e){lastErr=e;console.warn('Model preload failed from',publicPath,e);preloadState.bytes={};}
+  }
+  throw lastErr||new Error('Model preload failed');
+}
+function startPreload(model,explicit){
+  if(preloadState.model===model&&(preloadState.promise||preloadState.ready))return preloadState.promise;
+  const conn=navigator.connection;
+  if(!explicit&&conn&&(conn.saveData||/^(slow-)?2g$/.test(conn.effectiveType||''))){
+    pill('AI model will load when you upload (data saver on)',0,false);return null;}
+  preloadState={model,promise:null,ready:false,pct:0,bytes:{}};
+  pill('Preparing AI model… 0%',0,false);
+  preloadState.promise=runPreload(model).catch(e=>{
+    // Preload is best-effort: upload still works via the fallback chain.
+    console.warn('Background preload did not finish',e);
+    if(preloadState.model===model){preloadState.promise=null;
+      pill('AI model will load when you upload a photo',preloadState.pct,false);}
+  });
+  return preloadState.promise;
+}
+const warm=()=>startPreload(qualityModel,false);
+if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:2000});else setTimeout(warm,900);
+['pointerenter','touchstart','focus'].forEach(ev=>drop.addEventListener(ev,()=>startPreload(qualityModel,false),{once:true,passive:true}));
 function setStatus(t){$('status').textContent=t}
 function setErr(t){$('err').textContent=t||''}
 function setBar(p){$('bar').style.display=p==null?'none':'block';if(p!=null)$('barFill').style.width=Math.round(p*100)+'%'}
@@ -230,19 +294,17 @@ async function removeBg(blob){
   blob=await shrink(blob);
   const {removeBackground}=await getEngine();
   const chain=[...new Set([qualityModel,'isnet_fp16','isnet_quint8'])];
-  // Model files come through our own domain first (some networks/blockers
-  // block the model CDN and every fetch fails); direct CDN is the backup.
-  const dataPaths=[location.origin+'/model-data/','https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/'];
   let lastErr=null;
-  for(const publicPath of dataPaths){
+  for(const publicPath of DATA_PATHS){
    let fetchFailed=false;
    for(const model of chain){
     if(fetchFailed)break;
     for(const device of ['cpu','gpu']){
       if(device==='gpu'&&!('gpu' in navigator))continue;
       try{
-        return await removeBackground(blob,{model,device,publicPath,output:{format:'image/png',type:'foreground'},
-          progress:(key,cur,total)=>{if(total){setBar(cur/total);setStatus('Downloading AI model… '+Math.round(100*cur/total)+'% (once, then cached)');}}});
+        // Identical config to the background preload = same memoized
+        // session, so an early upload continues that download seamlessly.
+        return await removeBackground(blob,modelConfig(model,device,publicPath));
       }catch(e){lastErr=e;console.warn('bg remove failed',publicPath,model,device,e);
         if(/fetch|network|load/i.test(String(e&&e.message||e))){fetchFailed=true;break;}}
     }
@@ -254,8 +316,8 @@ async function removeBg(blob){
 async function handleFiles(files){
   files=files.filter(f=>f.type.startsWith('image/'));
   if(!files.length){setStatus('Please choose an image file.');return}
-  setErr('');
-  if(files.length>1){await handleBatch(files);return}
+  setErr('');uploadBusy=true;
+  if(files.length>1){try{await handleBatch(files)}finally{uploadBusy=false}return}
   const f=files[0];origName=f.name.replace(/\.[^.]+$/,'')||'image';
   $('origImg').src=URL.createObjectURL(f);$('result').classList.remove('hidden');
   setStatus('Removing background…');setBar(0);
@@ -264,7 +326,7 @@ async function handleFiles(files){
     setStatus('Done. Choose a background and download.');
   }catch(err){console.error(err);setStatus('Sorry, background removal failed on this device. Try a smaller image or another browser.');
     setErr('Error: '+String(err&&err.message||err).slice(0,220));}
-  finally{setBar(null)}
+  finally{setBar(null);uploadBusy=false}
 }
 async function handleBatch(files){
   $('queue').innerHTML='';
@@ -292,7 +354,7 @@ $('customColor').oninput=e=>{bgChoice=e.target.value;if(cutout)renderPreview()};
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 $('download').onclick=async()=>{const c=await compose();c.toBlob(b=>saveBlob(b,origName+'-no-bg.png'),'image/png');};
 $('again').onclick=()=>{file.value='';file.click()};
-window.__bgTest={handleFiles,get cutout(){return cutout}};
+window.__bgTest={handleFiles,startPreload,get cutout(){return cutout},get preload(){return{model:preloadState.model,ready:preloadState.ready,pct:preloadState.pct}}};
 </script>
 </body>
 </html>
