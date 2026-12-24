@@ -71,8 +71,13 @@ h2{font-size:clamp(26px,4vw,36px);margin:0 0 8px;background:linear-gradient(90de
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .slowhint{color:#c3cbff;font-size:14px;margin:0 0 14px}
 #status{font-weight:700;margin:14px 0 0;min-height:26px;text-align:center}#err{color:#fda4af;font-size:13px;text-align:center;word-break:break-word}
-.bar{height:12px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;display:none;margin-top:10px}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);background-size:200% 100%;animation:slide 1.6s linear infinite;transition:width .3s}
+.progcard{margin:18px auto 4px;max-width:640px;padding:20px 22px 16px;border-radius:20px;background:rgba(255,255,255,.09);border:1px solid rgba(192,132,252,.55);box-shadow:0 22px 55px rgba(124,58,237,.45);text-align:left;animation:fadeUp .45s ease both}
+.proghead{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.progstage{font-weight:800;font-size:18px}
+.progpct{font-weight:900;font-size:44px;line-height:1;background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.progtrack{height:22px;margin-top:14px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+.progtrack i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#6366f1,#a855f7,#ec4899,#f59e0b);background-size:200% 100%;animation:slide 1.6s linear infinite;transition:width .18s linear;position:relative}
+.proghint{color:#c3cbff;font-size:14px;margin:10px 0 0;text-align:center}
 @keyframes slide{from{background-position:0 0}to{background-position:200% 0}}
 .grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr 1fr}}
 figure{margin:0;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px}
@@ -81,6 +86,13 @@ figcaption{font-weight:800;margin-bottom:8px}figure img{width:100%;height:auto;b
 .colors{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0}
 .sw{width:42px;height:42px;border-radius:11px;border:2px solid rgba(255,255,255,.3);cursor:pointer;padding:0}.sw.on{outline:3px solid #c084fc}
 input[type=color]{width:42px;height:42px;border:2px solid rgba(255,255,255,.3);border-radius:11px;padding:2px;background:transparent;cursor:pointer}
+.bglabel{width:100%;font-weight:800;margin-top:8px}
+.bggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;width:100%}
+.bgimg{padding:0;border:2px solid rgba(255,255,255,.25);border-radius:13px;overflow:hidden;background:rgba(255,255,255,.06);color:#fff;cursor:pointer;text-align:left;transition:.3s}
+.bgimg:hover{transform:translateY(-3px);border-color:#c084fc;box-shadow:0 14px 30px rgba(168,85,247,.4)}
+.bgimg.on{outline:3px solid #ec4899;border-color:transparent}
+.bgimg img{width:100%;height:64px;object-fit:cover;display:block}
+.bgimg span{display:block;padding:6px 8px;font-size:12.5px;font-weight:700}
 .queue{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.queue figure{width:150px}.queue .btn{padding:8px 12px;font-size:14px;margin-top:8px}
 .hidden{display:none}
 .step,.feat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:20px;transition:.35s}
@@ -139,19 +151,22 @@ footer{color:#b9c2f5;font-size:14px;margin-top:26px;text-align:center}
 <input type="file" id="file" accept="image/*" multiple class="hidden">
 </div>
 <p id="status" aria-live="polite"></p><p id="err"></p>
-<div class="bar" id="bar"><i id="barFill"></i></div>
+<div class="progcard hidden" id="progCard" role="progressbar" aria-label="Background removal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+<div class="proghead"><span class="progstage" id="progStage">Removing background…</span><span class="progpct" id="progPct">0%</span></div>
+<div class="progtrack"><i id="progFill"></i></div>
+<p class="proghint">Please wait — your photo is being processed on this device.</p></div>
 <div class="grid hidden" id="result">
 <figure><figcaption>Original</figcaption><img id="origImg" alt="Original uploaded image"></figure>
 <figure><figcaption>Result</figcaption><img id="outImg" class="checker" alt="Image with background removed"></figure>
 </div>
-<div class="colors hidden" id="colors"><b>Background:</b>
+<div class="colors hidden" id="colors"><b>Background:</b><span style="color:#c3cbff;font-size:14px">Transparent, white, a color — or a beautiful place:</span>
 <button class="sw on" data-bg="transparent" title="Transparent" style="background:repeating-conic-gradient(#cfd8e3 0% 25%,#fff 0% 50%) 0 0/14px 14px"></button>
 <button class="sw" data-bg="#ffffff" title="White" style="background:#fff"></button>
 <button class="sw" data-bg="#2563eb" title="Blue" style="background:#2563eb"></button>
 <button class="sw" data-bg="#0a7a3d" title="Green" style="background:#0a7a3d"></button>
 <button class="sw" data-bg="#f59e0b" title="Yellow" style="background:#f59e0b"></button>
 <button class="sw" data-bg="#111111" title="Black" style="background:#111"></button>
-<input type="color" id="customColor" value="#ff6b9d" title="Custom color"></div>
+<input type="color" id="customColor" value="#ff6b9d" title="Custom color"><div class="bglabel">Background images:</div><div class="bggrid" id="bgGrid"><button class="bgimg" data-bgimg="/assets/backgrounds/london-big-ben.webp" title="London · Big Ben background"><img src="/assets/backgrounds/london-big-ben.webp" alt="London · Big Ben background" loading="lazy"><span>London · Big Ben</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/london-skyline.webp" title="London Skyline background"><img src="/assets/backgrounds/london-skyline.webp" alt="London Skyline background" loading="lazy"><span>London Skyline</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/german-town.webp" title="German Town background"><img src="/assets/backgrounds/german-town.webp" alt="German Town background" loading="lazy"><span>German Town</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/uk-green-hills.webp" title="UK Green Hills background"><img src="/assets/backgrounds/uk-green-hills.webp" alt="UK Green Hills background" loading="lazy"><span>UK Green Hills</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/mountain-lake.webp" title="Mountain Lake background"><img src="/assets/backgrounds/mountain-lake.webp" alt="Mountain Lake background" loading="lazy"><span>Mountain Lake</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/mountains-clouds.webp" title="Mountains background"><img src="/assets/backgrounds/mountains-clouds.webp" alt="Mountains background" loading="lazy"><span>Mountains</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/beach.webp" title="Beach background"><img src="/assets/backgrounds/beach.webp" alt="Beach background" loading="lazy"><span>Beach</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/city-skyline.webp" title="City Skyline background"><img src="/assets/backgrounds/city-skyline.webp" alt="City Skyline background" loading="lazy"><span>City Skyline</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/office.webp" title="Office background"><img src="/assets/backgrounds/office.webp" alt="Office background" loading="lazy"><span>Office</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/forest.webp" title="Forest background"><img src="/assets/backgrounds/forest.webp" alt="Forest background" loading="lazy"><span>Forest</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/paris.webp" title="Paris background"><img src="/assets/backgrounds/paris.webp" alt="Paris background" loading="lazy"><span>Paris</span></button><button class="bgimg" data-bgimg="/assets/backgrounds/sunset-field.webp" title="Sunset Field background"><img src="/assets/backgrounds/sunset-field.webp" alt="Sunset Field background" loading="lazy"><span>Sunset Field</span></button></div></div>
 <div class="hidden" id="actions"><button class="btn" id="download">Download PNG (full size)</button>
 <button class="btn ghost" id="again">Remove another</button></div>
 <div class="queue" id="queue"></div>
@@ -197,11 +212,10 @@ footer{color:#b9c2f5;font-size:14px;margin-top:26px;text-align:center}
 
 <section class="card reveal" id="contact"><h2>Need a website or app? Get in touch</h2>
 <p>This tool is by <b>Rehman Flutter</b> — Flutter app &amp; website developer.</p>
-<div class="pills"><a class="pill" href="https://www.instagram.com/rehmanflutter/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#f472b6"/></svg><span>Instagram @rehmanflutter</span><span class="arr">↗</span></a><a class="pill" href="https://www.linkedin.com/in/rehmanflutter/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#60a5fa"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.5c0-1.3 0-3-1.9-3s-2.2 1.4-2.2 2.9V21H9z"/></svg><span>LinkedIn rehmanflutter</span><span class="arr">↗</span></a><a class="pill" href="https://rehmanflutter.vercel.app/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg><span>rehmanflutter.vercel.app</span><span class="arr">↗</span></a><a class="pill" href="https://t.me/rehmantools" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#38bdf8"><path d="M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.9L18 6.9c.4-.3-.1-.5-.6-.2L6.6 13.5 2 12c-1-.3-1-1 .2-1.5l18.2-7c.8-.3 1.6.2 1.5 1.1Z"/></svg><span>Telegram @rehmantools</span><span class="arr">↗</span></a><a class="pill" href="https://www.tiktok.com/@rehmanflutter" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.6 3c.4 2.2 1.8 3.6 4.1 3.8v3c-1.6 0-3-.5-4.1-1.3v6.3c0 3.9-2.6 6.2-6 6.2A5.9 5.9 0 0 1 4.7 15c0-3.4 2.8-6 6.4-5.7v3.1c-1.8-.4-3.3.8-3.3 2.6 0 1.5 1.2 2.7 2.8 2.7 1.7 0 2.9-1.2 2.9-3.2V3h3.1Z"/></svg><span>TikTok @rehmanflutter</span><span class="arr">↗</span></a></div></section>
+<div class="pills"><a class="pill" href="https://www.instagram.com/rehmanflutter/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#f472b6"/></svg><span>Instagram @rehmanflutter</span><span class="arr">↗</span></a><a class="pill" href="https://www.linkedin.com/in/rehmanflutter/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#60a5fa"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.5c0-1.3 0-3-1.9-3s-2.2 1.4-2.2 2.9V21H9z"/></svg><span>LinkedIn rehmanflutter</span><span class="arr">↗</span></a><a class="pill" href="https://rehmanfluttertools.vercel.app/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg><span>rehmanfluttertools.vercel.app</span><span class="arr">↗</span></a><a class="pill" href="https://t.me/rehmantools" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#38bdf8"><path d="M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.9L18 6.9c.4-.3-.1-.5-.6-.2L6.6 13.5 2 12c-1-.3-1-1 .2-1.5l18.2-7c.8-.3 1.6.2 1.5 1.1Z"/></svg><span>Telegram @rehmantools</span><span class="arr">↗</span></a><a class="pill" href="https://www.tiktok.com/@rehmanflutter" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.6 3c.4 2.2 1.8 3.6 4.1 3.8v3c-1.6 0-3-.5-4.1-1.3v6.3c0 3.9-2.6 6.2-6 6.2A5.9 5.9 0 0 1 4.7 15c0-3.4 2.8-6 6.4-5.7v3.1c-1.8-.4-3.3.8-3.3 2.6 0 1.5 1.2 2.7 2.8 2.7 1.7 0 2.9-1.2 2.9-3.2V3h3.1Z"/></svg><span>TikTok @rehmanflutter</span><span class="arr">↗</span></a></div></section>
 
 <p style="color:#b9c2f5;font-size:14px;text-align:center">#AIwebsite #backgroundremover #removebackground #transparentpng #passportphoto #onlineearning</p>
-<footer>Free Background Remover by Rehman Flutter · <a href="#faq">Privacy</a> · <a href="#faq">Terms</a><br>
-Background removal powered by the open-source <a href="https://github.com/imgly/background-removal-js" target="_blank" rel="noopener">@imgly/background-removal</a> library (AGPL-3.0); source code of this site is published on GitHub. Your images are processed on your device and are not uploaded.</footer>
+<footer>Free Background Remover by Rehman Flutter · <a href="#faq">Privacy</a> · <a href="#faq">Terms</a></footer>
 </div>
 
 <script type="module">
@@ -214,7 +228,7 @@ $('baRange').oninput=e=>{$('baAfter').style.clipPath=`inset(0 0 0 ${e.target.val
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-q]').forEach(x=>x.classList.remove('on'));b.classList.add('on');qualityModel=b.dataset.q;startPreload(qualityModel,true);});
-document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('on'));b.classList.add('on');preset=b.dataset.preset;bgChoice=PRESET_BG[preset];document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s.dataset.bg===bgChoice));if(cutout)renderPreview();});
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('on'));b.classList.add('on');preset=b.dataset.preset;bgChoice=PRESET_BG[preset];document.querySelectorAll('.bgimg').forEach(x=>x.classList.remove('on'));document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s.dataset.bg===bgChoice));if(cutout)renderPreview();});
 const drop=$('drop'),file=$('file');
 drop.onclick=()=>file.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')file.click()};
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
@@ -250,7 +264,7 @@ function onModelProgress(key,cur,total){
   const got=Object.values(preloadState.bytes).reduce((a,b)=>a+b,0);
   const pct=Math.min(1,got/expected);preloadState.pct=pct;
   if(!preloadState.ready)pill('Preparing AI model… '+Math.round(pct*100)+'%',pct,false);
-  if(uploadBusy){setBar(pct);setStatus('Downloading AI model… '+Math.round(pct*100)+'% (once, then cached)');}
+  if(uploadBusy)progDownload(pct);
 }
 async function runPreload(model){
   const eng=await loadEngine();
@@ -288,7 +302,51 @@ if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:2000});else
 ['pointerenter','touchstart','focus'].forEach(ev=>drop.addEventListener(ev,()=>startPreload(qualityModel,false),{once:true,passive:true}));
 function setStatus(t){$('status').textContent=t}
 function setErr(t){$('err').textContent=t||''}
-function setBar(p){$('bar').style.display=p==null?'none':'block';if(p!=null)$('barFill').style.width=Math.round(p*100)+'%'}
+// Prominent percentage progress: real download % maps to 0-70%, then
+// inference (library gives no %) counts smoothly toward 95% and only
+// reaches 100% when the result is actually ready — never before.
+let prog={value:0,downloadPct:0,phase:'idle',timer:null,offset:0,scale:1};
+function progRender(){
+  const shown=Math.max(0,Math.min(100,prog.offset+prog.value*prog.scale));
+  const n=Math.floor(shown);
+  $('progPct').textContent=n+'%';$('progFill').style.width=shown+'%';
+  $('progCard').setAttribute('aria-valuenow',n);
+}
+function progStage(t){$('progStage').textContent=t;}
+function progStart(offset,scale){
+  prog={value:0,downloadPct:0,phase:preloadState.ready?'inference':'download',timer:prog.timer,offset:offset||0,scale:scale||1};
+  $('progCard').classList.remove('hidden');
+  progStage(prog.phase==='inference'?'Removing background…':'Downloading AI model…');
+  progRender();
+  if(!prog.timer)prog.timer=setInterval(progTick,100);
+}
+function progTick(){
+  if(prog.phase==='download'){
+    const target=Math.min(70,prog.downloadPct*70);
+    // Count visibly even between download callbacks, but never run
+    // ahead of the real downloaded amount by more than a little.
+    prog.value=Math.min(Math.max(prog.value,target),prog.value+Math.max(0.4,(target-prog.value)*0.35));
+    if(prog.downloadPct>=0.98){prog.phase='inference';prog.value=Math.max(prog.value,70);progStage('Removing background…');}
+  }else if(prog.phase==='inference'){
+    prog.value=Math.min(95,prog.value+Math.max(0.12,(95-prog.value)*0.008));
+    if(prog.value>=85&&$('progStage').textContent!=='Almost done…')progStage('Almost done…');
+  }
+  progRender();
+}
+function progDownload(pct){
+  prog.downloadPct=Math.max(prog.downloadPct,pct);
+  if(prog.phase==='download')progStage('Downloading AI model…');
+  progTick();
+}
+function progInference(){if(prog.phase==='download'&&prog.downloadPct>=0.98){prog.phase='inference';prog.value=Math.max(prog.value,70);}if(prog.phase==='inference')progStage('Removing background…');}
+async function progDone(){
+  prog.phase='done';prog.value=100;progStage('Done!');progRender();
+  await new Promise(r=>setTimeout(r,650));
+}
+function progHide(){
+  if(prog.timer){clearInterval(prog.timer);prog.timer=null;}
+  prog.phase='idle';$('progCard').classList.add('hidden');
+}
 async function shrink(blob){try{const bmp=await createImageBitmap(blob);const max=2560,scale=Math.min(1,max/Math.max(bmp.width,bmp.height));if(scale===1)return blob;const c=document.createElement('canvas');c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/png'));}catch(e){return blob}}
 async function removeBg(blob){
   blob=await shrink(blob);
@@ -304,11 +362,12 @@ async function removeBg(blob){
       try{
         // Identical config to the background preload = same memoized
         // session, so an early upload continues that download seamlessly.
+        progInference();
         return await removeBackground(blob,modelConfig(model,device,publicPath));
       }catch(e){lastErr=e;console.warn('bg remove failed',publicPath,model,device,e);
         if(/fetch|network|load/i.test(String(e&&e.message||e))){fetchFailed=true;break;}}
     }
-    setStatus('That model could not run here — trying another way…');
+    progStage('Trying another way…');
    }
   }
   throw lastErr||new Error('Background removal failed');
@@ -320,41 +379,53 @@ async function handleFiles(files){
   if(files.length>1){try{await handleBatch(files)}finally{uploadBusy=false}return}
   const f=files[0];origName=f.name.replace(/\.[^.]+$/,'')||'image';
   $('origImg').src=URL.createObjectURL(f);$('result').classList.remove('hidden');
-  setStatus('Removing background…');setBar(0);
+  setStatus('');progStart(0,1);
   try{cutout=await removeBg(f);if(cutoutURL)URL.revokeObjectURL(cutoutURL);cutoutURL=URL.createObjectURL(cutout);
-    renderPreview();$('colors').classList.remove('hidden');$('actions').classList.remove('hidden');
+    await renderPreview();$('colors').classList.remove('hidden');$('actions').classList.remove('hidden');
+    await progDone();
     setStatus('Done. Choose a background and download.');
   }catch(err){console.error(err);setStatus('Sorry, background removal failed on this device. Try a smaller image or another browser.');
     setErr('Error: '+String(err&&err.message||err).slice(0,220));}
-  finally{setBar(null);uploadBusy=false}
+  finally{progHide();uploadBusy=false}
 }
 async function handleBatch(files){
   $('queue').innerHTML='';
-  for(let i=0;i<files.length;i++){setStatus(`Removing background ${i+1} of ${files.length}…`);setBar(0);
+  for(let i=0;i<files.length;i++){progStart(i/files.length*100,1/files.length);
+    progStage(`Removing background ${i+1} of ${files.length}…`);
     try{const out=await removeBg(files[i]);const url=URL.createObjectURL(out);const fig=document.createElement('figure');
       fig.innerHTML=`<img class="checker" alt="Background removed result"><button class="btn">Download PNG</button>`;
       fig.querySelector('img').src=url;fig.querySelector('button').onclick=()=>saveBlob(out,files[i].name.replace(/\.[^.]+$/,'')+'-no-bg.png');
-      $('queue').appendChild(fig);
+      $('queue').appendChild(fig);await progDone();
     }catch(err){console.error(err);setErr('Error: '+String(err&&err.message||err).slice(0,220));}}
-  setBar(null);setStatus('Batch done. Download each PNG below.');
+  progHide();setStatus('Batch done. Download each PNG below.');
 }
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+async function drawBg(ctx,w,h){
+  if(bgChoice.startsWith('img:')){const bg=await loadImg(bgChoice.slice(4));
+    const sc=Math.max(w/bg.naturalWidth,h/bg.naturalHeight),dw=bg.naturalWidth*sc,dh=bg.naturalHeight*sc;
+    ctx.drawImage(bg,(w-dw)/2,(h-dh)/2,dw,dh);}
+  else if(bgChoice!=='transparent'){ctx.fillStyle=bgChoice;ctx.fillRect(0,0,w,h);}
+}
 async function compose(){
   const img=await loadImg(cutoutURL);const c=document.createElement('canvas');
-  if(preset==='passport'){c.width=413;c.height=531;const ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,413,531);
+  if(preset==='passport'){c.width=413;c.height=531;const ctx=c.getContext('2d');
+    if(bgChoice.startsWith('img:'))await drawBg(ctx,413,531);
+    else{ctx.fillStyle=bgChoice==='transparent'?'#ffffff':bgChoice;ctx.fillRect(0,0,413,531);}
     const scale=Math.max(413/img.naturalWidth,531/img.naturalHeight);const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
     ctx.drawImage(img,(413-dw)/2,0,dw,dh);return c;}
   c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');
-  if(bgChoice!=='transparent'){ctx.fillStyle=bgChoice;ctx.fillRect(0,0,c.width,c.height)}
+  await drawBg(ctx,c.width,c.height);
   ctx.drawImage(img,0,0);return c;
 }
 async function renderPreview(){const c=await compose();$('outImg').src=c.toDataURL('image/png');$('outImg').classList.toggle('checker',bgChoice==='transparent'&&preset!=='passport');}
-document.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));s.classList.add('on');bgChoice=s.dataset.bg;if(cutout)renderPreview();});
-$('customColor').oninput=e=>{bgChoice=e.target.value;if(cutout)renderPreview()};
+function clearBgSel(){document.querySelectorAll('.sw,.bgimg').forEach(x=>x.classList.remove('on'));}
+document.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{clearBgSel();s.classList.add('on');bgChoice=s.dataset.bg;if(cutout)renderPreview();});
+document.querySelectorAll('.bgimg').forEach(b=>b.onclick=()=>{clearBgSel();b.classList.add('on');bgChoice='img:'+b.dataset.bgimg;if(cutout)renderPreview();setStatus('Background applied. Download your PNG.');});
+$('customColor').oninput=e=>{clearBgSel();bgChoice=e.target.value;if(cutout)renderPreview()};
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 $('download').onclick=async()=>{const c=await compose();c.toBlob(b=>saveBlob(b,origName+'-no-bg.png'),'image/png');};
 $('again').onclick=()=>{file.value='';file.click()};
-window.__bgTest={handleFiles,startPreload,get cutout(){return cutout},get preload(){return{model:preloadState.model,ready:preloadState.ready,pct:preloadState.pct}}};
+window.__bgTest={handleFiles,startPreload,get prog(){return{value:prog.value,phase:prog.phase,shown:$('progPct').textContent,visible:!$('progCard').classList.contains('hidden')}},get cutout(){return cutout},get preload(){return{model:preloadState.model,ready:preloadState.ready,pct:preloadState.pct}}};
 </script>
 </body>
 </html>

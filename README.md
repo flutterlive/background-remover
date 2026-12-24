@@ -33,9 +33,12 @@ library (ISNet model, `isnet` best-quality model by default (Balanced `isnet_fp1
 files are hosted by IMG.LY and cached by the browser after first use).
 
 That library is licensed under **AGPL-3.0**. This website's source code is
-therefore published openly on GitHub, and the footer credits the library.
+therefore published openly on GitHub; this README carries the attribution.
 If you reuse this code commercially without publishing your source, you need
 a commercial licence from IMG.LY instead.
+
+Background photos in `assets/backgrounds/` are from Unsplash (free to use
+under the Unsplash licence), optimized to WebP and self-hosted.
 
 ## SEO tags
 
