@@ -1,0 +1,15 @@
+# Free Background Remover
+
+> Remove image background free in your browser. Transparent PNG, white background, passport photo and signature presets. No sign-up, no watermark.
+
+Live site: https://freebgremover.vercel.app/
+
+## What this site does
+- Removes photo backgrounds on the user's device (images are not uploaded)
+- Transparent, white and color background downloads, full size PNG
+- Passport photo preset (413x531 px, white background)
+- Signature transparent PNG preset
+- Product photo background remover with batch mode
+
+## Tags
+#AIwebsite #backgroundremover #removebackground #transparentpng #passportphoto #onlineearning
